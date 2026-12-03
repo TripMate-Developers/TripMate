@@ -91,8 +91,17 @@ public class TripsActivity extends AppCompatActivity {
             startActivity(i);
         });
 
+        final String target = getIntent().getStringExtra("target");
         lvTrips.setOnItemClickListener((parent, view, position, id) -> {
-            Intent i = new Intent(this, TripDetailActivity.class);
+            Class<?> dest;
+            if ("expenses".equals(target)) {
+                dest = ExpensesActivity.class;
+            } else if ("reminders".equals(target)) {
+                dest = RemindersActivity.class;
+            } else {
+                dest = TripDetailActivity.class;
+            }
+            Intent i = new Intent(this, dest);
             i.putExtra("trip_id", trips.get(position).id);
             i.putExtra("username", username);
             startActivity(i);
