@@ -44,6 +44,11 @@ public class TripDetailActivity extends AppCompatActivity {
             i.putExtra("trip_id", tripId);
             startActivity(i);
         });
+        findViewById(R.id.btnTripCarbon).setOnClickListener(v -> {
+            Intent i = new Intent(this, CarbonActivity.class);
+            i.putExtra("trip_id", tripId);
+            startActivity(i);
+        });
     }
 
     @Override

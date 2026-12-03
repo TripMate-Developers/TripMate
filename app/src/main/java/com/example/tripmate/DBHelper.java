@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 public class DBHelper extends SQLiteOpenHelper {
     public static final String DB_NAME = "tripmate.db";
-    public static final int DB_VERSION = 2;
+    public static final int DB_VERSION = 3;
 
     public DBHelper(Context c) {
         super(c, DB_NAME, null, DB_VERSION);
@@ -28,6 +28,7 @@ public class DBHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE reminders(id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "trip_id INTEGER, title TEXT, date TEXT, time TEXT)");
         createSessionsTable(db);
+        createCarbonTable(db);
     }
 
     private void createSessionsTable(SQLiteDatabase db) {
@@ -35,12 +36,16 @@ public class DBHelper extends SQLiteOpenHelper {
                 "trip_id INTEGER, activity TEXT, seconds INTEGER, logged_at TEXT)");
     }
 
+    private void createCarbonTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS carbon(id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "trip_id INTEGER, mode TEXT, km REAL, kg REAL)");
+    }
+
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldV, int newV) {
         // Keep existing data; only add what is new
-        if (oldV < 2) {
-            createSessionsTable(db);
-        }
+        if (oldV < 2) createSessionsTable(db);
+        if (oldV < 3) createCarbonTable(db);
     }
 
     // ================= USERS =================
@@ -106,6 +111,7 @@ public class DBHelper extends SQLiteOpenHelper {
         db.delete("expenses", "trip_id=?", arg);
         db.delete("reminders", "trip_id=?", arg);
         db.delete("sessions", "trip_id=?", arg);
+        db.delete("carbon", "trip_id=?", arg);
         db.delete("trips", "id=?", arg);
     }
 
@@ -193,6 +199,27 @@ public class DBHelper extends SQLiteOpenHelper {
 
     public void deleteSession(long id) {
         getWritableDatabase().delete("sessions", "id=?",
+                new String[]{String.valueOf(id)});
+    }
+
+    // ================= CARBON FOOTPRINT =================
+    public long addCarbon(long tripId, String mode, double km, double kg) {
+        ContentValues cv = new ContentValues();
+        cv.put("trip_id", tripId);
+        cv.put("mode", mode);
+        cv.put("km", km);
+        cv.put("kg", kg);
+        return getWritableDatabase().insert("carbon", null, cv);
+    }
+
+    public Cursor getCarbon(long tripId) {
+        return getReadableDatabase().rawQuery(
+                "SELECT * FROM carbon WHERE trip_id=? ORDER BY id DESC",
+                new String[]{String.valueOf(tripId)});
+    }
+
+    public void deleteCarbon(long id) {
+        getWritableDatabase().delete("carbon", "id=?",
                 new String[]{String.valueOf(id)});
     }
 
