@@ -38,7 +38,11 @@ public class TripDetailActivity extends AppCompatActivity {
             i.putExtra("trip_id", tripId);
             startActivity(i);
         });
-        findViewById(R.id.btnTripReminders).setOnClickListener(v -> soon("Reminders"));
+        findViewById(R.id.btnTripReminders).setOnClickListener(v -> {
+            Intent i = new Intent(this, RemindersActivity.class);
+            i.putExtra("trip_id", tripId);
+            startActivity(i);
+        });
         findViewById(R.id.btnTripTimer).setOnClickListener(v -> {
             Intent i = new Intent(this, TimerActivity.class);
             i.putExtra("trip_id", tripId);
