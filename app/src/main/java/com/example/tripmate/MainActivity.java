@@ -5,43 +5,49 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Random;
 
 public class MainActivity extends AppCompatActivity {
 
-    // Destination themes. To use real photos later, add images to res/drawable
-    // and replace the entries below.
-    static final int[] BACKGROUNDS = {
-            R.drawable.bg_theme_coorg,
-            R.drawable.bg_theme_beach,
-            R.drawable.bg_theme_desert,
-            R.drawable.bg_theme_mountain
+    // Scenic illustrations shown on the home card (Experiment 3: changes every 30 seconds)
+    static final int[] SCENES = {
+            R.drawable.scene_forest,
+            R.drawable.scene_mountains,
+            R.drawable.scene_beach,
+            R.drawable.scene_desert
     };
-    static final String[] EMOJIS = {"🌿", "🏖️", "🏰", "🏔️"};
+    static final String[] PLACES = {"COORG", "MANALI", "GOA", "JAIPUR"};
     static final String[] TITLES = {
             "Escape to Coorg",
+            "Mountain calm in Manali",
             "Beach days in Goa",
-            "Royal Jaipur awaits",
-            "Mountain calm in Manali"
+            "Golden hours in Jaipur"
     };
-    static final long INTERVAL_MS = 30000;   // 30 seconds (Experiment 3)
+    static final long INTERVAL_MS = 30000;   // 30 seconds
 
     String username;
-    View heroCard;
-    TextView tvEmoji, tvTitle, btnAuto;
+    ImageView heroImage;
+    TextView tvPlace, tvTitle, btnAuto;
+    final View[] dots = new View[4];
     int current = 0;
-    boolean autoOn = true;    // set to false to start with rotation off
+    boolean autoOn = true;
     final Random random = new Random();
     final Handler handler = new Handler(Looper.getMainLooper());
 
     final Runnable rotator = new Runnable() {
         @Override
         public void run() {
-            changeBackground();
+            changeScene();
             scheduleNext();
         }
     };
@@ -49,34 +55,38 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!SessionManager.guard(this)) return;            // protected screen
         setContentView(R.layout.activity_main);
 
-        // Read the Bundle sent from LoginActivity
+        // Username arrives in a Bundle from Login; fall back to the active session
         username = getIntent().getStringExtra("username");
-        if (username == null) username = "Traveler";
+        if (username == null) username = SessionManager.getUser(this);
 
-        TextView tvReady = findViewById(R.id.tvReady);
-        tvReady.setText("Ready to explore, " + username + "?");
+        ((TextView) findViewById(R.id.tvReady)).setText("Ready to explore, " + username + "?");
 
-        heroCard = findViewById(R.id.heroCard);
-        tvEmoji = findViewById(R.id.tvHeroEmoji);
+        heroImage = findViewById(R.id.heroImage);
+        tvPlace = findViewById(R.id.tvHeroPlace);
         tvTitle = findViewById(R.id.tvHeroTitle);
         btnAuto = findViewById(R.id.btnAuto);
+        dots[0] = findViewById(R.id.dot0);
+        dots[1] = findViewById(R.id.dot1);
+        dots[2] = findViewById(R.id.dot2);
+        dots[3] = findViewById(R.id.dot3);
 
-        // Tap the card to change the background now
-        heroCard.setOnClickListener(v -> {
-            changeBackground();
+        // Tap the card to change the scenery now
+        findViewById(R.id.heroCard).setOnClickListener(v -> {
+            changeScene();
             scheduleNext();
         });
 
-        // Button to start or stop the 30 second rotation
+        // Chip: pause / resume the 30 second rotation
         btnAuto.setOnClickListener(v -> {
             autoOn = !autoOn;
             updateAutoLabel();
-            if (autoOn) changeBackground();
             scheduleNext();
         });
 
+        findViewById(R.id.btnLogout).setOnClickListener(v -> confirmLogout());
         findViewById(R.id.btnTrips).setOnClickListener(v -> openTrips(null));
         findViewById(R.id.btnExpenses).setOnClickListener(v -> openTrips("expenses"));
         findViewById(R.id.btnReminders).setOnClickListener(v -> openTrips("reminders"));
@@ -86,7 +96,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(i);
         });
 
-        applyTheme();
+        applyScene();
         updateAutoLabel();
     }
 
@@ -98,22 +108,27 @@ public class MainActivity extends AppCompatActivity {
         startActivity(i);
     }
 
-    private void applyTheme() {
-        heroCard.setBackgroundResource(BACKGROUNDS[current]);
-        tvEmoji.setText(EMOJIS[current]);
+    // ---------------- scenery ----------------
+    private void applyScene() {
+        heroImage.setImageResource(SCENES[current]);
+        tvPlace.setText(PLACES[current]);
         tvTitle.setText(TITLES[current]);
+        for (int i = 0; i < dots.length; i++) {
+            dots[i].setAlpha(i == current ? 1f : 0.4f);
+        }
     }
 
-    private void changeBackground() {
+    private void changeScene() {
         int next;
         do {
-            next = random.nextInt(BACKGROUNDS.length);
+            next = random.nextInt(SCENES.length);
         } while (next == current);
         current = next;
 
-        heroCard.animate().alpha(0f).setDuration(250).withEndAction(() -> {
-            applyTheme();
-            heroCard.animate().alpha(1f).setDuration(250).start();
+        heroImage.animate().cancel();
+        heroImage.animate().alpha(0f).setDuration(250).withEndAction(() -> {
+            applyScene();
+            heroImage.animate().alpha(1f).setDuration(250).start();
         }).start();
     }
 
@@ -124,14 +139,34 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateAutoLabel() {
         btnAuto.setText(autoOn
-                ? "Auto-change every 30 s: ON (tap to stop)"
-                : "Auto-change: OFF (tap to start)");
+                ? "Scenery changes every 30 s  ·  tap to pause"
+                : "Scenery paused  ·  tap to resume");
+    }
+
+    // ---------------- logout ----------------
+    private void confirmLogout() {
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Log out")
+                .setMessage("Are you sure you want to log out?")
+                .setNegativeButton("Cancel", (d, which) -> d.dismiss())
+                .setPositiveButton("Logout", (d, which) -> performLogout())
+                .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setTextColor(ContextCompat.getColor(this, R.color.tm_error));
+    }
+
+    private void performLogout() {
+        handler.removeCallbacks(rotator);
+        SessionManager.logout(this);                         // clear the session
+        Toast.makeText(this, "You have been logged out", Toast.LENGTH_SHORT).show();
+        startActivity(SessionManager.loginIntent(this));     // new task: back stack cleared
+        finish();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        scheduleNext();
+        if (heroImage != null) scheduleNext();
     }
 
     @Override

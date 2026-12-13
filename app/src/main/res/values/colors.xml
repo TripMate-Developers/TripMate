@@ -2,4 +2,22 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- TripMate brand palette -->
+    <color name="tm_primary">#0B6E5A</color>
+    <color name="tm_primary_dark">#08493C</color>
+    <color name="tm_primary_light">#12846C</color>
+    <color name="tm_primary_tint">#E6F3EE</color>
+    <color name="tm_accent">#F2A93B</color>
+
+    <color name="tm_background">#F6F8F7</color>
+    <color name="tm_surface">#FFFFFF</color>
+    <color name="tm_text">#12201B</color>
+    <color name="tm_text_secondary">#5F6D67</color>
+    <color name="tm_text_hint">#8A978F</color>
+    <color name="tm_stroke">#CBD5D0</color>
+    <color name="tm_outline">#E1E7E4</color>
+
+    <color name="tm_error">#C62F3E</color>
+    <color name="tm_success">#1E8E5A</color>
 </resources>
